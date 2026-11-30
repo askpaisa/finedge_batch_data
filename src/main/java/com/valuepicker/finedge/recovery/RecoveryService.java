@@ -119,6 +119,10 @@ public class RecoveryService {
     @SuppressWarnings("unchecked")
     void dispatchOne(Map<String, Object> item) {
         long id = ((Number) item.get("retry_id")).longValue(); String jobId = (String) item.get("job_id");
+        if (!props.runsDataset((String) item.get("dataset_id"))) {   // left over from before the instance was narrowed: cancel instead of retrying forever
+            queue.cancelClaimed(id, "Dataset not enabled on this instance (FINEDGE_ENABLED_DATASETS)");
+            return;
+        }
         int attempt = ((Number) item.get("attempt_count")).intValue();
         try {
             Map<String, String> params = mapper.readValue(item.get("job_parameters").toString(), new TypeReference<Map<String, String>>() {});

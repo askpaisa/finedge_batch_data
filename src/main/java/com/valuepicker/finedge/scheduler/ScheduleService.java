@@ -83,7 +83,7 @@ public class ScheduleService {
             Map<String, Object> s = get(jobId);
             Map<String, Object> job = jdbc.queryForMap("SELECT * FROM finedge_job_config WHERE job_id=?", jobId);
             JobKey jk = JobKey.jobKey(jobId, GROUP); TriggerKey tk = TriggerKey.triggerKey(jobId, GROUP);
-            boolean active = (Boolean) s.get("enabled") && (Boolean) job.get("enabled");
+            boolean active = (Boolean) s.get("enabled") && (Boolean) job.get("enabled") && props.runsDataset((String) job.get("dataset_id"));
             if (!active) { scheduler.unscheduleJob(tk); return; }
             if (!scheduler.checkExists(jk)) {
                 try { scheduler.addJob(JobBuilder.newJob(FinedgeQuartzJob.class).withIdentity(jk).storeDurably().requestRecovery(false).build(), false); }

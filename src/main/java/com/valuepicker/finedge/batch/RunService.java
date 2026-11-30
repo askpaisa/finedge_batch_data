@@ -66,6 +66,7 @@ public class RunService {
         Map<String, Object> job = config.job(req.jobId());
         if (!(Boolean) job.get("enabled")) throw new ConflictException("Job " + req.jobId() + " is disabled");
         String datasetId = (String) job.get("dataset_id"), jobType = (String) job.get("job_type");
+        if (!props.runsDataset(datasetId)) throw new ConflictException("Dataset " + datasetId + " is not enabled on this instance (FINEDGE_ENABLED_DATASETS=" + String.join(",", props.getEnabledDatasets()) + ")");
         DatasetSettings settings = config.dataset(datasetId);
         if (!settings.enabled()) throw new ConflictException("Dataset " + datasetId + " is disabled");
         if (!client.isConfigured()) throw new ConfigurationException("FINEDGE_API_KEY is not configured; refusing to start " + req.jobId());

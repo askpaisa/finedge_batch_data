@@ -82,6 +82,10 @@ public class RetryQueueRepository {
                  WHERE retry_id=? AND status IN ('EXHAUSTED','CANCELLED','PENDING')""", retryId);
     }
 
+    public void cancelClaimed(long retryId, String reason) {
+        jdbc.update("UPDATE finedge_retry_queue SET status='CANCELLED', last_error=?, completed_at=now(), updated_at=now(), lock_owner=NULL, lease_expires_at=NULL WHERE retry_id=?", reason, retryId);
+    }
+
     public int cancel(long retryId) {
         return jdbc.update("UPDATE finedge_retry_queue SET status='CANCELLED', completed_at=now(), updated_at=now(), lock_owner=NULL, lease_expires_at=NULL WHERE retry_id=? AND status IN ('PENDING','EXHAUSTED')", retryId);
     }

@@ -74,6 +74,7 @@ finedge:
   default-timezone: ${FINEDGE_DEFAULT_TIMEZONE:Asia/Kolkata}
   instance-id: ${FINEDGE_INSTANCE_ID:${HOSTNAME:}}
   scheduler-enabled: ${FINEDGE_SCHEDULER_ENABLED:true}
+  enabled-datasets: ${FINEDGE_ENABLED_DATASETS:}            # e.g. ANNOUNCEMENTS_ALL; empty = every dataset enabled in finedge_dataset_config
   api:
     base-url: ${FINEDGE_API_BASE_URL:https://data.finedgeapi.com}
     api-key: ${FINEDGE_API_KEY:}

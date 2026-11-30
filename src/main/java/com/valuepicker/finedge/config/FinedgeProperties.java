@@ -29,6 +29,15 @@ public class FinedgeProperties {
     @Valid private final Alerts alerts = new Alerts();
     @Valid private final Security security = new Security();
     private boolean schedulerEnabled = true;
+    /** Datasets this instance may run (e.g. ANNOUNCEMENTS_ALL). Empty = all datasets enabled in finedge_dataset_config. Other jobs are not scheduled and are refused. */
+    private java.util.List<String> enabledDatasets = new java.util.ArrayList<>();
+    public java.util.List<String> getEnabledDatasets() { return enabledDatasets; }
+    public void setEnabledDatasets(java.util.List<String> v) { enabledDatasets = v; }
+    /** True when this instance is allowed to run the dataset. */
+    public boolean runsDataset(String datasetId) {
+        return enabledDatasets == null || enabledDatasets.stream().noneMatch(s -> s != null && !s.isBlank())
+                || enabledDatasets.stream().anyMatch(s -> s.trim().equalsIgnoreCase(datasetId));
+    }
     private boolean migrateConfirmed = false;
 
     public static class Api {

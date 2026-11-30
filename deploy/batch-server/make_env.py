@@ -19,7 +19,8 @@ cfg = {
     'FINEDGE_ENVIRONMENT': 'production', 'FINEDGE_API_BASE_URL': 'https://data.finedgeapi.com',
     'FINEDGE_API_RATE_LIMIT_PER_MINUTE': '300', 'FINEDGE_API_RATE_LIMIT_HEADROOM': '0.5',
     'FINEDGE_DB_SCHEMA': 'public', 'FINEDGE_FLYWAY_ENABLED': 'false', 'FINEDGE_SCHEDULER_ENABLED': 'true',
-    'FINEDGE_DEFAULT_TIMEZONE': 'Asia/Kolkata', 'SERVER_ADDRESS': '127.0.0.1', 'SERVER_PORT': '8080',
+    'FINEDGE_DEFAULT_TIMEZONE': 'Asia/Kolkata',
+    'FINEDGE_ENABLED_DATASETS': 'ANNOUNCEMENTS_ALL',   # this batch server runs only all-company corporate announcements 'SERVER_ADDRESS': '127.0.0.1', 'SERVER_PORT': '8080',
 }
 url = vals.get('DATABASE_URL_STOCK_DB') or vals.get('DATABASE_URL')
 if url:

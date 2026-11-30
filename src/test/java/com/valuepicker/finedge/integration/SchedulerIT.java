@@ -164,7 +164,7 @@ class SchedulerIT extends AbstractIT {
                     TriggerBuilder.newTrigger().withIdentity("count", "it").withSchedule(CronScheduleBuilder.cronSchedule("* * * * * ?").withMisfireHandlingInstructionDoNothing()).build());
             a.start(); b.start();
             Thread.sleep(7000);
-        } finally { a.shutdown(true); b.shutdown(true); }
+        } finally { a.clear(); a.shutdown(true); b.shutdown(true); }
         assertThat(FIRES.size()).isGreaterThanOrEqualTo(4);
         assertThat(FIRES.values()).allSatisfy(n -> assertThat(n.get()).as("each scheduled fire time executes exactly once cluster-wide").isEqualTo(1));
         System.out.println("cluster fires by node: " + BY_NODE);

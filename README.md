@@ -200,6 +200,8 @@ curl -s http://127.0.0.1:8080/actuator/health/readiness   # {"status":"UP"}
 FINEDGE_USER=admin FINEDGE_PASSWORD=... ./backfill_announcements.sh   # one-off history load (FineEdge keeps 1 year)
 journalctl -u finedge -f                                  # JSON logs
 ```
+**Or build on the server itself** (needs only a JDK 17+; `./mvnw` fetches Maven): get the source there (`git clone`, or `rsync -a --exclude target --exclude .env ./ batch-server:~/finedge_batch_data/`), then `sudo deploy/batch-server/build-and-install.sh --migrate` (first time) or `sudo deploy/batch-server/build-and-install.sh` (upgrades). `RUN_TESTS=1` runs the test suite first (needs a throwaway PostgreSQL in `FINEDGE_TEST_JDBC_URL`).
+
 The management API listens on 127.0.0.1 only; use `ssh -L 8080:127.0.0.1:8080 batch-server` to reach it from your machine. Upgrades: copy the new jar and re-run `install.sh` (with `--migrate` when the release adds migrations). `systemctl stop finedge` stops jobs after their current chunk; they resume from checkpoints on start. Running a second instance elsewhere is safe (clustered scheduler, shared rate limit), but one is enough.
 
 ## Kubernetes deployment

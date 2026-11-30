@@ -12,8 +12,19 @@ install -d -m 750 /etc/finedge
 install -o finedge -g finedge -m 644 "$JAR" /opt/finedge/finedge-ingestion.jar
 install -m 644 "$(dirname "$0")/finedge.service" /etc/systemd/system/finedge.service
 if [ ! -f /etc/finedge/finedge.env ]; then
-  install -m 600 "$(dirname "$0")/finedge.env.example" /etc/finedge/finedge.env
-  echo "Created /etc/finedge/finedge.env - fill it in, then re-run this script."; exit 0
+  DOTENV="$(cd "$(dirname "$0")/../.." && pwd)/.env"
+  if [ -f "$DOTENV" ]; then
+    echo "Building /etc/finedge/finedge.env from $DOTENV"
+    read -r -s -p "Choose a password for the service's 'admin' API user: " PW; echo
+    [ -n "$PW" ] || { echo "Password must not be empty"; exit 1; }
+    if command -v htpasswd >/dev/null; then HASH="$(htpasswd -bnBC 10 "" "$PW" | tr -d ':\n')"
+    else HASH="$(PW="$PW" python3 -c 'import crypt,os;print(crypt.crypt(os.environ["PW"], crypt.mksalt(crypt.METHOD_BLOWFISH, rounds=1024)))' 2>/dev/null || true)"; fi
+    [ -n "$HASH" ] || { echo "Cannot create a bcrypt hash: apt install -y apache2-utils  (provides htpasswd), then re-run"; exit 1; }
+    python3 "$(dirname "$0")/make_env.py" "$DOTENV" /etc/finedge/finedge.env "$HASH"
+  else
+    install -m 600 "$(dirname "$0")/finedge.env.example" /etc/finedge/finedge.env
+    echo "Created /etc/finedge/finedge.env from the template - fill it in, then re-run this script."; exit 0
+  fi
 fi
 systemctl daemon-reload
 if [ "$MIGRATE" = 1 ]; then

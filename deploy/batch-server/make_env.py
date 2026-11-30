@@ -20,7 +20,8 @@ cfg = {
     'FINEDGE_API_RATE_LIMIT_PER_MINUTE': '300', 'FINEDGE_API_RATE_LIMIT_HEADROOM': '0.5',
     'FINEDGE_DB_SCHEMA': 'public', 'FINEDGE_FLYWAY_ENABLED': 'false', 'FINEDGE_SCHEDULER_ENABLED': 'true',
     'FINEDGE_DEFAULT_TIMEZONE': 'Asia/Kolkata',
-    'FINEDGE_ENABLED_DATASETS': 'ANNOUNCEMENTS_ALL',   # this batch server runs only all-company corporate announcements 'SERVER_ADDRESS': '127.0.0.1', 'SERVER_PORT': '8080',
+    'FINEDGE_ENABLED_DATASETS': 'ANNOUNCEMENTS_ALL',   # this batch server runs only all-company corporate announcements
+    'SERVER_ADDRESS': '127.0.0.1', 'SERVER_PORT': '8080',   # management API reachable only from the server itself
 }
 url = vals.get('DATABASE_URL_STOCK_DB') or vals.get('DATABASE_URL')
 if url:
@@ -31,6 +32,8 @@ if url:
 for k, v in vals.items():                      # explicit FINEDGE_* settings in .env take precedence
     if k.startswith('FINEDGE_') or k in ('SERVER_ADDRESS', 'SERVER_PORT'): cfg[k] = v
 cfg.update({'FINEDGE_SECURITY_USERS_0_USERNAME': 'admin', 'FINEDGE_SECURITY_USERS_0_PASSWORDHASH': admin_hash, 'FINEDGE_SECURITY_USERS_0_ROLES': 'ADMIN'})
+for must in ('SERVER_ADDRESS', 'FINEDGE_ENABLED_DATASETS'):   # guard against this file silently losing a setting again
+    assert must in cfg, must + ' default missing from make_env.py'
 missing = [k for k in ('FINEDGE_API_KEY', 'FINEDGE_DB_HOST', 'FINEDGE_DB_NAME', 'FINEDGE_DB_USER', 'FINEDGE_DB_PASSWORD') if not cfg.get(k)]
 if missing: sys.exit('Missing in ' + src + ': ' + ', '.join(missing) + ' (need FINEDGE_API_KEY and DATABASE_URL_STOCK_DB, or the FINEDGE_DB_* settings)')
 def q(v): return "'" + v.replace("'", "'\\''") + "'"   # single-quoted: safe for both systemd EnvironmentFile and shell sourcing

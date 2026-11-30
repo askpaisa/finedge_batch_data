@@ -1,0 +1,26 @@
+# systemd unit for the FineEdge ingestion service on a batch server.
+# Install: sudo cp finedge.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now finedge
+[Unit]
+Description=FineEdge ingestion service (Spring Batch + Quartz)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=finedge
+Group=finedge
+WorkingDirectory=/opt/finedge
+EnvironmentFile=/etc/finedge/finedge.env
+ExecStart=/usr/bin/java -XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError -jar /opt/finedge/finedge-ingestion.jar
+# SIGTERM -> running jobs stop after the current chunk and resume later from their checkpoints
+KillSignal=SIGTERM
+TimeoutStopSec=90
+Restart=on-failure
+RestartSec=30
+# hardening
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

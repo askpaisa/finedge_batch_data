@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Namespace
+metadata: { name: finedge }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: finedge-config, namespace: finedge }
+data:
+  FINEDGE_ENVIRONMENT: "production"
+  FINEDGE_DB_PORT: "25060"
+  FINEDGE_DB_SSLMODE: "require"
+  FINEDGE_DB_SCHEMA: "public"
+  FINEDGE_DEFAULT_TIMEZONE: "Asia/Kolkata"
+  FINEDGE_FLYWAY_ENABLED: "false"            # migrations run in the finedge-migrate Job, never on application pods
+  FINEDGE_SCHEDULER_ENABLED: "true"
+  FINEDGE_API_BASE_URL: "https://data.finedgeapi.com"
+  FINEDGE_API_RATE_LIMIT_PER_MINUTE: "300"    # the account limit, shared by ALL pods (enforced cluster-wide through PostgreSQL)
+  FINEDGE_API_RATE_LIMIT_HEADROOM: "0.5"      # use 50% = 150 calls/min (429s were seen at ~145/min in live testing)
+  FINEDGE_BATCH_CHUNK_SIZE: "500"
+  FINEDGE_BATCH_MAX_CONCURRENT_JOBS: "3"
+  FINEDGE_BATCH_BACKFILL_CONCURRENCY: "1"
+  FINEDGE_BATCH_RECOVERY_CONCURRENCY: "2"
+  FINEDGE_BATCH_RECONCILIATION_CONCURRENCY: "1"
+  FINEDGE_RECOVERY_ENABLED: "true"
+  FINEDGE_RECOVERY_DELAYS_MINUTES: "5,15,45"
+  FINEDGE_RECONCILIATION_REPAIR_MODE: "REPORT_ONLY"

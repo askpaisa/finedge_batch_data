@@ -1,0 +1,27 @@
+spring:
+  flyway.table: finedge_schema_history
+finedge:
+  scheduler-enabled: false
+  environment: dev
+  api:
+    api-key: testkey
+    max-attempts: 3
+    initial-backoff-seconds: 0
+    requests-per-second: 1000
+    rate-limit-per-minute: 6000000     # mock server: no real budget (the per-pod limiter is capped by it)
+    rate-limit-headroom: 1.0
+    cluster-rate-limit: false          # ITs would otherwise be paced at 4 calls/s; ClusterRateLimiterIT covers the DB limiter
+  recovery:
+    initial-delay: PT1H
+    dispatch-interval: PT1H
+    supervisor-interval: PT1H
+    heartbeat-interval: PT1H
+  metrics.refresh: PT1H
+  security:
+    users:
+      - { username: admin, password-hash: "$2a$04$qEbd8o3IfxcFdqnTxkGaB.No0Wqr1fnx2710VpsCBdbVc3lnSX3.S", roles: [ADMIN] }
+      - { username: monitor, password-hash: "$2a$04$qEbd8o3IfxcFdqnTxkGaB.No0Wqr1fnx2710VpsCBdbVc3lnSX3.S", roles: [MONITOR] }
+      - { username: executor, password-hash: "$2a$04$qEbd8o3IfxcFdqnTxkGaB.No0Wqr1fnx2710VpsCBdbVc3lnSX3.S", roles: [JOB_EXECUTE] }
+      - { username: scheduler, password-hash: "$2a$04$qEbd8o3IfxcFdqnTxkGaB.No0Wqr1fnx2710VpsCBdbVc3lnSX3.S", roles: [SCHEDULE_ADMIN] }
+      - { username: backfiller, password-hash: "$2a$04$qEbd8o3IfxcFdqnTxkGaB.No0Wqr1fnx2710VpsCBdbVc3lnSX3.S", roles: [BACKFILL] }
+      - { username: repairer, password-hash: "$2a$04$qEbd8o3IfxcFdqnTxkGaB.No0Wqr1fnx2710VpsCBdbVc3lnSX3.S", roles: [RECON_REPAIR] }

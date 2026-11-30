@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: finedge-ingestion
+  namespace: finedge
+spec:
+  replicas: 2                                  # Quartz is clustered; retries/leases are DB-coordinated. Scale freely.
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector: { matchLabels: { app: finedge-ingestion } }
+  template:
+    metadata:
+      labels: { app: finedge-ingestion }
+    spec:
+      terminationGracePeriodSeconds: 90        # > spring.lifecycle.timeout-per-shutdown-phase (45s) + ShutdownCoordinator wait (30s)
+      securityContext: { runAsNonRoot: true }
+      containers:
+        - name: app
+          image: registry.digitalocean.com/REPLACE_REGISTRY/finedge-ingestion:REPLACE_TAG
+          ports: [{ name: http, containerPort: 8080 }]
+          envFrom:
+            - configMapRef: { name: finedge-config }
+            - secretRef: { name: finedge-secrets }
+          env:
+            - { name: FINEDGE_INSTANCE_ID, valueFrom: { fieldRef: { fieldPath: metadata.name } } }
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { memory: 1536Mi }
+          startupProbe:  { httpGet: { path: /actuator/health/liveness,  port: http }, periodSeconds: 5, failureThreshold: 36 }
+          livenessProbe: { httpGet: { path: /actuator/health/liveness,  port: http }, periodSeconds: 15, failureThreshold: 4 }
+          readinessProbe: { httpGet: { path: /actuator/health/readiness, port: http }, periodSeconds: 10, failureThreshold: 3 }
+          lifecycle: { preStop: { exec: { command: ["sleep", "5"] } } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: finedge-ingestion, namespace: finedge }
+spec:
+  selector: { app: finedge-ingestion }
+  ports: [{ name: http, port: 80, targetPort: http }]
+  type: ClusterIP
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: finedge-ingestion, namespace: finedge }
+spec:
+  minAvailable: 1
+  selector: { matchLabels: { app: finedge-ingestion } }

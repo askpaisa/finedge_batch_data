@@ -1,0 +1,8 @@
+# Profile "migrate": run Flyway once and exit (Kubernetes migration Job). No web server, no scheduler.
+spring:
+  main.web-application-type: none
+  quartz.auto-startup: false
+  flyway.enabled: true
+finedge:
+  scheduler-enabled: false
+  recovery.enabled: false

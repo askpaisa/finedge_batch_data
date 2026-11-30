@@ -1,0 +1,24 @@
+# Runs Flyway exactly once per release (profile "migrate": no web server, no scheduler, exits after migrating).
+# Apply and wait for completion BEFORE rolling out the Deployment. Production migrations require the explicit confirmation flag below.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: finedge-migrate
+  namespace: finedge
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: registry.digitalocean.com/REPLACE_REGISTRY/finedge-ingestion:REPLACE_TAG
+          env:
+            - { name: SPRING_PROFILES_ACTIVE, value: migrate }
+            - { name: FINEDGE_FLYWAY_ENABLED, value: "true" }
+            - { name: FINEDGE_MIGRATE_CONFIRMED, value: "true" }
+          envFrom:
+            - configMapRef: { name: finedge-config }
+            - secretRef: { name: finedge-secrets }
+          resources: { requests: { cpu: 200m, memory: 512Mi }, limits: { memory: 768Mi } }

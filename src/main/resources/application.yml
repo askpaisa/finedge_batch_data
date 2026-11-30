@@ -1,0 +1,104 @@
+# Configuration precedence (highest first): per-dataset/job rows in PostgreSQL > environment variables > the defaults below.
+spring:
+  application.name: finedge-ingestion
+  main.banner-mode: "off"
+  lifecycle.timeout-per-shutdown-phase: 45s
+  datasource:
+    # currentSchema: tables live in FINEDGE_DB_SCHEMA (default public); every object we create is still prefixed finedge_.
+    url: jdbc:postgresql://${FINEDGE_DB_HOST:localhost}:${FINEDGE_DB_PORT:5432}/${FINEDGE_DB_NAME:finedge}?sslmode=${FINEDGE_DB_SSLMODE:prefer}&currentSchema=${FINEDGE_DB_SCHEMA:public}&ApplicationName=finedge-ingestion
+    username: ${FINEDGE_DB_USER:finedge}
+    password: ${FINEDGE_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${FINEDGE_DB_POOL_SIZE:20}      # >= 2 x concurrent jobs: a reconciliation thread holds a tx connection plus a REQUIRES_NEW one
+      minimum-idle: 2
+      connection-timeout: 20000
+      max-lifetime: 1500000
+      pool-name: finedge
+  flyway:
+    enabled: ${FINEDGE_FLYWAY_ENABLED:true}
+    table: finedge_schema_history      # even Flyway's own table carries the prefix
+    baseline-on-migrate: true          # target schema already holds unrelated ValuePicker tables
+    baseline-version: "0"
+    clean-disabled: true
+    locations: classpath:db/migration
+  batch:
+    jdbc:
+      table-prefix: finedge_batch_
+      initialize-schema: never         # created by Flyway V2, never by Spring
+      # Spring Batch creates job instances at SERIALIZABLE by default; on PostgreSQL concurrent creations (several schedules firing at once, or on
+      # different pods) abort with 'could not serialize access'. The unique (job_name, job_key) constraint still prevents duplicate instances.
+      isolation-level-for-create: read_committed
+    job.enabled: false                 # jobs are launched by RunService, never at startup
+  quartz:
+    job-store-type: jdbc
+    auto-startup: ${FINEDGE_SCHEDULER_ENABLED:true}
+    jdbc.initialize-schema: never      # created by Flyway V3
+    overwrite-existing-jobs: false
+    properties:
+      org.quartz.scheduler.instanceName: finedge-scheduler
+      org.quartz.scheduler.instanceId: AUTO
+      org.quartz.jobStore.tablePrefix: finedge_qrtz_
+      org.quartz.jobStore.isClustered: true
+      org.quartz.jobStore.clusterCheckinInterval: 10000
+      org.quartz.jobStore.misfireThreshold: 60000
+      org.quartz.jobStore.driverDelegateClass: org.quartz.impl.jdbcjobstore.PostgreSQLDelegate
+      org.quartz.threadPool.threadCount: 4
+  jackson:
+    default-property-inclusion: non_null
+    serialization.write-dates-as-timestamps: false
+  sql.init.mode: never
+
+server:
+  port: 8080
+  shutdown: graceful
+  error.include-stacktrace: never
+  error.include-message: never
+
+management:
+  endpoints.web.exposure.include: health,info,prometheus,metrics
+  endpoint.health:
+    probes.enabled: true
+    show-details: when-authorized
+    group:
+      liveness.include: livenessState
+      readiness.include: readinessState,db
+  metrics.tags.application: finedge-ingestion
+
+springdoc:
+  api-docs.path: /v3/api-docs
+  swagger-ui.path: /swagger-ui.html
+
+finedge:
+  environment: ${FINEDGE_ENVIRONMENT:dev}
+  migrate-confirmed: ${FINEDGE_MIGRATE_CONFIRMED:false}
+  default-timezone: ${FINEDGE_DEFAULT_TIMEZONE:Asia/Kolkata}
+  instance-id: ${FINEDGE_INSTANCE_ID:${HOSTNAME:}}
+  scheduler-enabled: ${FINEDGE_SCHEDULER_ENABLED:true}
+  api:
+    base-url: ${FINEDGE_API_BASE_URL:https://data.finedgeapi.com}
+    api-key: ${FINEDGE_API_KEY:}
+    max-attempts: ${FINEDGE_API_MAX_ATTEMPTS:5}
+    initial-backoff-seconds: ${FINEDGE_API_INITIAL_BACKOFF_SECONDS:10}
+    max-backoff-seconds: ${FINEDGE_API_MAX_BACKOFF_SECONDS:120}
+    rate-limit-per-minute: ${FINEDGE_API_RATE_LIMIT_PER_MINUTE:300}
+    rate-limit-headroom: ${FINEDGE_API_RATE_LIMIT_HEADROOM:0.5}
+    cluster-rate-limit: ${FINEDGE_API_CLUSTER_RATE_LIMIT:true}
+    requests-per-second: ${FINEDGE_API_REQUESTS_PER_SECOND:1}      # per-pod fallback only
+  batch:
+    chunk-size: ${FINEDGE_BATCH_CHUNK_SIZE:500}
+    max-concurrent-jobs: ${FINEDGE_BATCH_MAX_CONCURRENT_JOBS:3}
+    backfill-concurrency: ${FINEDGE_BATCH_BACKFILL_CONCURRENCY:1}
+    recovery-concurrency: ${FINEDGE_BATCH_RECOVERY_CONCURRENCY:2}
+    reconciliation-concurrency: ${FINEDGE_BATCH_RECONCILIATION_CONCURRENCY:1}
+  recovery:
+    enabled: ${FINEDGE_RECOVERY_ENABLED:true}
+    max-attempts: ${FINEDGE_RECOVERY_MAX_ATTEMPTS:3}
+    delays-minutes: ${FINEDGE_RECOVERY_DELAYS_MINUTES:5,15,45}
+  reconciliation:
+    enabled: ${FINEDGE_RECONCILIATION_ENABLED:true}
+    cron: ${FINEDGE_RECONCILIATION_CRON:0 0 2 ? * SUN}
+    lookback-days: ${FINEDGE_RECONCILIATION_LOOKBACK_DAYS:30}
+    repair-mode: ${FINEDGE_RECONCILIATION_REPAIR_MODE:REPORT_ONLY}
+  alerts:
+    webhook-url: ${FINEDGE_ALERT_WEBHOOK_URL:}
+  # security.users[0].username / .password-hash (bcrypt) / .roles come from env: FINEDGE_SECURITY_USERS_0_USERNAME etc.

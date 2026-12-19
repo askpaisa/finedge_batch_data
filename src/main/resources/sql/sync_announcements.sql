@@ -33,7 +33,7 @@ cat as (   -- your category follows the subject line: take it from your own NSE 
     where attachment_file ilike '%nsearchives%' and announcement_date >= current_date - 365 and category is not null group by 1,2) x
   order by subj, n desc),
 rows as (
-  select one.d announcement_date, one.sid stock_id, one.fe_category description, nullif(one.pdf_file_link,'') attachment_file, one.fe_text attachment_text,
+  select one.d announcement_date, one.sid stock_id, one.fe_category description, case when one.fk is null then '-' else one.pdf_file_link end attachment_file, one.fe_text attachment_text,
          'FE-' || one.timestamp_unix || '-' || one.item_key seq_id, one.d::timestamp sort_date, one.d::timestamp exch_disp_time,
          coalesce(cat.category,'Others') category, one.board, one.stock_symbol, cat.category is null category_unknown
   from one left join cat on cat.subj = lower(one.fe_category))

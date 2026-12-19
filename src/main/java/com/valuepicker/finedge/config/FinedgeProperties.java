@@ -29,6 +29,17 @@ public class FinedgeProperties {
     @Valid private final Alerts alerts = new Alerts();
     @Valid private final Security security = new Security();
     private boolean schedulerEnabled = true;
+    @Valid private final Sync sync = new Sync();
+    public Sync getSync() { return sync; }
+
+    /** Copy into the ValuePicker table stock_corporate_announcement after each announcement load. Off unless switched on. */
+    public static class Sync {
+        private boolean announcements = false;
+        /** How far back each run looks. Raise once to load older history, then put it back. */
+        @Min(3) private int lookbackDays = 10;
+        public boolean isAnnouncements() { return announcements; } public void setAnnouncements(boolean v) { announcements = v; }
+        public int getLookbackDays() { return lookbackDays; } public void setLookbackDays(int v) { lookbackDays = v; }
+    }
     /** Datasets this instance may run (e.g. ANNOUNCEMENTS_ALL). Empty = all datasets enabled in finedge_dataset_config. Other jobs are not scheduled and are refused. */
     private java.util.List<String> enabledDatasets = new java.util.ArrayList<>();
     public java.util.List<String> getEnabledDatasets() { return enabledDatasets; }

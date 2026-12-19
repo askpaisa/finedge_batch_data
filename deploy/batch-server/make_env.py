@@ -22,6 +22,7 @@ cfg = {
     'FINEDGE_DEFAULT_TIMEZONE': 'Asia/Kolkata',
     'FINEDGE_ENABLED_DATASETS': 'ANNOUNCEMENTS_ALL',   # this batch server runs only all-company corporate announcements
     'SERVER_ADDRESS': '127.0.0.1', 'SERVER_PORT': '8080',   # management API reachable only from the server itself
+    'FINEDGE_SYNC_ANNOUNCEMENTS': 'true',
 }
 url = vals.get('DATABASE_URL_STOCK_DB') or vals.get('DATABASE_URL')
 if url:

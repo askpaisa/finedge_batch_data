@@ -74,6 +74,9 @@ finedge:
   default-timezone: ${FINEDGE_DEFAULT_TIMEZONE:Asia/Kolkata}
   instance-id: ${FINEDGE_INSTANCE_ID:${HOSTNAME:}}
   scheduler-enabled: ${FINEDGE_SCHEDULER_ENABLED:true}
+  sync:
+    announcements: ${FINEDGE_SYNC_ANNOUNCEMENTS:false}           # true = copy new announcements into stock_corporate_announcement after each load
+    lookback-days: ${FINEDGE_SYNC_LOOKBACK_DAYS:10}
   enabled-datasets: ${FINEDGE_ENABLED_DATASETS:}            # e.g. ANNOUNCEMENTS_ALL; empty = every dataset enabled in finedge_dataset_config
   api:
     base-url: ${FINEDGE_API_BASE_URL:https://data.finedgeapi.com}

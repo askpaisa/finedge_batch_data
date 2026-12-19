@@ -206,6 +206,9 @@ journalctl -u finedge -f                                  # JSON logs
 
 The management API listens on 127.0.0.1 only; use `ssh -L 8080:127.0.0.1:8080 batch-server` to reach it from your machine. Upgrades: copy the new jar and re-run `install.sh` (with `--migrate` when the release adds migrations). `systemctl stop finedge` stops jobs after their current chunk; they resume from checkpoints on start. Running a second instance elsewhere is safe (clustered scheduler, shared rate limit), but one is enough.
 
+### Sync into `stock_corporate_announcement`
+With `FINEDGE_SYNC_ANNOUNCEMENTS=true` the hourly announcement job has a last step (`sync-to-stock-announcement`) that copies new NSE announcements into `public.stock_corporate_announcement`. Duplicate rules are in `src/main/resources/sql/sync_announcements.sql`; only announcements at least 2 days old and within `FINEDGE_SYNC_LOOKBACK_DAYS` (default 10) are taken. To load older history once, set it to 400 for one run, then remove it. Copied rows have `seq_id` starting `FE-`.
+
 ## Kubernetes deployment
 
 Manifests in `deploy/k8s/` (client-side dry-run validated; **not applied to a cluster, image not built here** – see limitations).

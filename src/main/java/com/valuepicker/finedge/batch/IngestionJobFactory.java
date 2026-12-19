@@ -25,8 +25,12 @@ public class IngestionJobFactory implements JobFactory {
     private final CheckpointRepository checkpoints; private final ConfigRepository config; private final ErrorRecorder errors;
     private final RowUpserter upserter; private final RunRepository runs;
 
+    private final AnnouncementSync announcementSync;
+
     public IngestionJobFactory(JobRepository jobRepository, PlatformTransactionManager txManager, FinedgeClient client, CheckpointRepository checkpoints,
-                               ConfigRepository config, ErrorRecorder errors, RowUpserter upserter, RunRepository runs) {
+                               ConfigRepository config, ErrorRecorder errors, RowUpserter upserter, RunRepository runs,
+                               AnnouncementSync announcementSync) {
+        this.announcementSync = announcementSync;
         this.jobRepository = jobRepository; this.txManager = txManager; this.client = client; this.checkpoints = checkpoints;
         this.config = config; this.errors = errors; this.upserter = upserter; this.runs = runs;
     }
@@ -51,8 +55,11 @@ public class IngestionJobFactory implements JobFactory {
                 .backOffPolicy(backoff)
                 .build();
         Step finalizeStep = new StepBuilder("finalize", jobRepository).tasklet(new FinalizeTasklet(ctx, checkpoints), txManager).build();
-        return new JobBuilder("finedge-ingest-" + lc.dataset().id().toLowerCase(), jobRepository)
+        var job = new JobBuilder("finedge-ingest-" + lc.dataset().id().toLowerCase(), jobRepository)
                 .listener(new RunLifecycleListener(lc.runId(), runs))
-                .start(ingest).next(finalizeStep).build();
+                .start(ingest).next(finalizeStep);
+        if (announcementSync.appliesTo(lc.dataset().id()))   // runs only after the load completed; a failure here is retried like any other step
+            job = job.next(new StepBuilder("sync-to-stock-announcement", jobRepository).tasklet(announcementSync, txManager).build());
+        return job.build();
     }
 }

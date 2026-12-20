@@ -29,6 +29,8 @@ public interface Dataset {
     default boolean allowlistMustAppear() { return true; }
 
     /** False for point-in-time feeds (live quotes) that change continuously and so cannot be meaningfully reconciled. */
+    /** Days past today that scheduled (FULL/INCREMENTAL) runs also ask for; 0 = stop at today. */
+    default int lookaheadDays() { return 0; }
     default boolean reconcilable() { return true; }
 
     /** Splits the requested window into fetchable partitions. */

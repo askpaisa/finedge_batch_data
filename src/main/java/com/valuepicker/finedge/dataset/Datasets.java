@@ -93,6 +93,7 @@ public final class Datasets {
                 key(ColType.TEXT, "symbol"), key(ColType.TEXT, "action"), key(ColType.DATE, "ex_date"), key(ColType.TEXT, "subject"),
                 text("dividend_type"), num("amount", 6), num("adj_amount", 6), bigint("timestamp_unix")) {
             @Override int maxWindowDays() { return 30; }   // verified live: from_date more than 30 days before to_date -> HTTP 400
+            @Override public int lookaheadDays() { return 60; }   // announced, upcoming ex-dates
             public List<ObjectNode> fetch(ApiFetcher api, Partition p) {
                 return asObjectArray(api.get(endpoint(), Map.of(), Map.of("from_date", p.from().toString(), "to_date", p.to().toString())), id());
             }

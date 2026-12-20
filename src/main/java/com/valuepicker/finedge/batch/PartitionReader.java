@@ -42,7 +42,7 @@ public class PartitionReader implements ItemStreamReader<IngestItem> {
     @Override public void open(ExecutionContext executionContext) {
         Dataset.PlanContext pc = new Dataset.PlanContext() {
             public java.time.LocalDate from() { return ctx.from; }
-            public java.time.LocalDate to() { return ctx.to; }
+            public java.time.LocalDate to() { return ctx.advancesWatermark() ? ctx.to.plusDays(ctx.dataset.lookaheadDays()) : ctx.to; }
             public int windowDays() { return ctx.settings.windowDays(); }
             public List<String> reference(String table, String column) { return config.reference(table, column, ctx.settings.symbolAllowlist()); }
         };

@@ -77,6 +77,7 @@ finedge:
   sync:
     announcements: ${FINEDGE_SYNC_ANNOUNCEMENTS:false}           # true = copy new announcements into stock_corporate_announcement after each load
     lookback-days: ${FINEDGE_SYNC_LOOKBACK_DAYS:10}
+    index-stocks: ${FINEDGE_SYNC_INDEX_STOCKS:false}            # true = update index_stock_mapping after each index-master load
   enabled-datasets: ${FINEDGE_ENABLED_DATASETS:}            # e.g. ANNOUNCEMENTS_ALL; empty = every dataset enabled in finedge_dataset_config
   api:
     base-url: ${FINEDGE_API_BASE_URL:https://data.finedgeapi.com}

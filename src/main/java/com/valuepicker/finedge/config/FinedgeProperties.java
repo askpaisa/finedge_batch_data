@@ -35,6 +35,9 @@ public class FinedgeProperties {
     /** Copy into the ValuePicker table stock_corporate_announcement after each announcement load. Off unless switched on. */
     public static class Sync {
         private boolean announcements = false;
+        /** After each index-master load, update index_stock_mapping for indexes that already exist. */
+        private boolean indexStocks = false;
+        public boolean isIndexStocks() { return indexStocks; } public void setIndexStocks(boolean v) { indexStocks = v; }
         /** How far back each run looks. Raise once to load older history, then put it back. */
         @Min(3) private int lookbackDays = 10;
         public boolean isAnnouncements() { return announcements; } public void setAnnouncements(boolean v) { announcements = v; }

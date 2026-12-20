@@ -26,11 +26,13 @@ public class IngestionJobFactory implements JobFactory {
     private final RowUpserter upserter; private final RunRepository runs;
 
     private final AnnouncementSync announcementSync;
+    private final IndexStockSync indexStockSync;
 
     public IngestionJobFactory(JobRepository jobRepository, PlatformTransactionManager txManager, FinedgeClient client, CheckpointRepository checkpoints,
                                ConfigRepository config, ErrorRecorder errors, RowUpserter upserter, RunRepository runs,
-                               AnnouncementSync announcementSync) {
+                               AnnouncementSync announcementSync, IndexStockSync indexStockSync) {
         this.announcementSync = announcementSync;
+        this.indexStockSync = indexStockSync;
         this.jobRepository = jobRepository; this.txManager = txManager; this.client = client; this.checkpoints = checkpoints;
         this.config = config; this.errors = errors; this.upserter = upserter; this.runs = runs;
     }
@@ -60,6 +62,8 @@ public class IngestionJobFactory implements JobFactory {
                 .start(ingest).next(finalizeStep);
         if (announcementSync.appliesTo(lc.dataset().id()))   // runs only after the load completed; a failure here is retried like any other step
             job = job.next(new StepBuilder("sync-to-stock-announcement", jobRepository).tasklet(announcementSync, txManager).build());
+        if (indexStockSync.appliesTo(lc.dataset().id()))
+            job = job.next(new StepBuilder("sync-to-index-stock-mapping", jobRepository).tasklet(indexStockSync, txManager).build());
         return job.build();
     }
 }

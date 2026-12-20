@@ -209,6 +209,9 @@ The management API listens on 127.0.0.1 only; use `ssh -L 8080:127.0.0.1:8080 ba
 ### Sync into `stock_corporate_announcement`
 With `FINEDGE_SYNC_ANNOUNCEMENTS=true` the hourly announcement job has a last step (`sync-to-stock-announcement`) that copies new NSE announcements into `public.stock_corporate_announcement`. Duplicate rules are in `src/main/resources/sql/sync_announcements.sql`; only announcements at least 2 days old and within `FINEDGE_SYNC_LOOKBACK_DAYS` (default 10) are taken. To load older history once, set it to 400 for one run, then remove it. Copied rows have `seq_id` starting `FE-`.
 
+### Sync into `index_stock_mapping`
+With `FINEDGE_SYNC_INDEX_STOCKS=true` the daily `INDEX_MASTER` job (07:20 IST) has a last step that updates `public.index_stock_mapping` for indexes that already exist in `nifty_index_master` (matched by name): new members are inserted, departed members are deleted. No index or stock is created. An index is skipped if FineEdge returns less than half its current size.
+
 ## Kubernetes deployment
 
 Manifests in `deploy/k8s/` (client-side dry-run validated; **not applied to a cluster, image not built here** – see limitations).

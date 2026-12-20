@@ -28,7 +28,7 @@ class DatasetsTest {
     }
 
     @Test void everyDatasetColumnExistsInItsMigrationTable() throws Exception {
-        String ddl = new String(java.nio.file.Files.readAllBytes(java.nio.file.Path.of("src/main/resources/db/migration/V4__business_tables.sql"))) + new String(java.nio.file.Files.readAllBytes(java.nio.file.Path.of("src/main/resources/db/migration/V8__remaining_apis.sql")));
+        String ddl = new String(java.nio.file.Files.readAllBytes(java.nio.file.Path.of("src/main/resources/db/migration/V4__business_tables.sql"))) + new String(java.nio.file.Files.readAllBytes(java.nio.file.Path.of("src/main/resources/db/migration/V8__remaining_apis.sql"))) + java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration/V11__rating_and_presentation_tables.sql"));
         for (Dataset d : Datasets.all()) {
             int i = ddl.indexOf("CREATE TABLE " + d.table() + " ");   // tables shared by several datasets appear once
             assertThat(i).as(d.table()).isGreaterThanOrEqualTo(0);

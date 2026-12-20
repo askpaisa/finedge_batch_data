@@ -72,11 +72,11 @@ public final class ExtraDatasets {
         l.add(dailyPriceRatios()); l.add(dailyQuotesV1());
         l.add(liveQuote("LIVE_QUOTE_V1", "/api/v1/quote", "V1")); l.add(liveQuote("LIVE_QUOTE_V2", "/api/v2/quote", "V2"));
         l.add(peers());
-        l.add(announcements("ANNOUNCEMENTS", "ANNOUNCEMENT", "/api/v1/corp-announcements"));
-        l.add(announcementsAllCompanies());
-        l.add(announcements("CREDIT_RATINGS", "CREDIT_RATING", "/api/v1/credit-ratings"));
-        l.add(announcements("INVESTOR_TRANSCRIPTS", "INVESTOR_TRANSCRIPT", "/api/v1/investor-call-transcripts"));
-        l.add(announcements("INVESTOR_PRESENTATIONS", "INVESTOR_PRESENTATION", "/api/v1/investor-presentations"));
+        l.add(announcements("ANNOUNCEMENTS", "finedge_company_announcement", "ANNOUNCEMENT", "/api/v1/corp-announcements"));
+        l.add(allCompanies("ANNOUNCEMENTS_ALL", "finedge_company_announcement", "ANNOUNCEMENT", "/api/v1/corp-announcements"));
+        l.add(allCompanies("CREDIT_RATINGS", "finedge_credit_rating", "CREDIT_RATING", "/api/v1/credit-ratings"));
+        l.add(announcements("INVESTOR_TRANSCRIPTS", "finedge_company_announcement", "INVESTOR_TRANSCRIPT", "/api/v1/investor-call-transcripts"));
+        l.add(allCompanies("INVESTOR_PRESENTATIONS", "finedge_investor_presentation", "INVESTOR_PRESENTATION", "/api/v1/investor-presentations"));
         // ---- index / market-wide ----
         l.add(indexValuation()); l.add(indexPriceReturns()); l.add(indexDailyFeed()); l.add(stockSearch());
         // ---- not entitled to the current key (built from the published spec; unverified live) ----
@@ -298,9 +298,9 @@ public final class ExtraDatasets {
         };
     }
 
-    /** Corporate announcements, credit ratings, call transcripts, presentations share one row shape and one table. */
-    static Dataset announcements(String id, String source, String endpoint) {
-        return new Datasets.Base(id, "finedge_company_announcement", endpoint, "announced_on", true, NEEDS_SYMBOLS,
+    /** Corporate announcements, credit ratings, call transcripts, presentations share one row shape; ratings and presentations have their own tables. */
+    static Dataset announcements(String id, String table, String source, String endpoint) {
+        return new Datasets.Base(id, table, endpoint, "announced_on", true, NEEDS_SYMBOLS,
                 key(ColType.TEXT, "source"), key(ColType.TEXT, "stock_symbol"), new ColumnDef("timestamp_unix", "timestamp_unix", ColType.BIGINT, true, true, 0), key(ColType.TEXT, "item_key"),
                 text("nse_code"), text("bse_code"), text("category"), text("description"), text("announcement_date"), date("announced_on", "announced_on"), text("pdf_file_link"), text("pdf_file_link_hist")) {
             public List<Partition> plan(PlanContext ctx) {
@@ -324,23 +324,23 @@ public final class ExtraDatasets {
     }
 
     /**
-     * Corporate announcements for ALL companies (no symbol parameter). FineEdge rejects windows where from_date is more than 7 days before to_date
+     * Announcements, credit ratings or presentations for ALL companies (no symbol parameter). FineEdge rejects windows where from_date is more than 7 days before to_date
      * (HTTP 400, verified live), so partitions are at most 7 calendar days, non-overlapping. ~2,700 rows/week, no truncation (verified: one 7-day call
      * equals the sum of seven 1-day calls). Writes the same table and keys as the per-company ANNOUNCEMENTS dataset, so the two never duplicate.
      */
-    static Dataset announcementsAllCompanies() {
-        return new Datasets.Base("ANNOUNCEMENTS_ALL", "finedge_company_announcement", "/api/v1/corp-announcements", "announced_on", true, List.of(),
+    static Dataset allCompanies(String id, String table, String source, String endpoint) {
+        return new Datasets.Base(id, table, endpoint, "announced_on", true, List.of(),
                 key(ColType.TEXT, "source"), key(ColType.TEXT, "stock_symbol"), new ColumnDef("timestamp_unix", "timestamp_unix", ColType.BIGINT, true, true, 0), key(ColType.TEXT, "item_key"),
                 text("nse_code"), text("bse_code"), text("category"), text("description"), text("announcement_date"), date("announced_on", "announced_on"), text("pdf_file_link"), text("pdf_file_link_hist")) {
             static final int MAX_WINDOW_DAYS = 7;
             public List<Partition> plan(PlanContext ctx) {
-                return windows("", ctx.from(), ctx.to(), Math.min(ctx.windowDays(), MAX_WINDOW_DAYS), Map.of("source", "ANNOUNCEMENT"));
+                return windows("", ctx.from(), ctx.to(), Math.min(ctx.windowDays(), MAX_WINDOW_DAYS), Map.of("source", source));
             }
             public List<ObjectNode> fetch(ApiFetcher api, Partition p) {
                 JsonNode body = api.get(endpoint(), Map.of(), Map.of("from_date", p.from().toString(), "to_date", p.to().toString()));
                 List<ObjectNode> out = new ArrayList<>();
                 for (JsonNode e : arr(body, null, id())) {
-                    ObjectNode o = copy(e, id()); o.put("source", "ANNOUNCEMENT");
+                    ObjectNode o = copy(e, id()); o.put("source", source);
                     o.put("item_key", Normalizer.sha256(o.path("category").asText("") + "|" + o.path("description").asText("") + "|" + o.path("pdf_file_link").asText("")).substring(0, 16));
                     String d = o.path("announcement_date").asText(""); if (d.length() >= 10) o.put("announced_on", d.substring(0, 10));
                     out.add(o);
